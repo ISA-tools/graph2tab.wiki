@@ -2,4 +2,8 @@ This package is a generic implementation of a method for producing spreadsheets 
 
 Start from [graph2tab_intro.pdf](http://github.com/ISA-tools/graph2tab/blob/master/graph2tab_intro.pdf) for a detailed description on how to use the package. Have a look at MinFlowCalculator, FlowInitialiser, LayersBuilder, TableBuilder if you are interested in implementation details.
 
-Now [this presentation](http://www.ebi.ac.uk/~brandizi/graph2tab_doc/graph2tab_ebi_20120217.pdf) is available too. More documentation will be added soon.
+**Links**
+
+* [Presentation at the EBI](http://www.ebi.ac.uk/~brandizi/graph2tab_doc/graph2tab_ebi_20120217.pdf)
+* [Application Note on Bioinformatics](http://bioinformatics.oxfordjournals.org/content/early/2012/05/02/bioinformatics.bts258.abstract)
+* [Theoretical analysis on correctness and performance, from the same paper](http://bioinformatics.oxfordjournals.org/content/suppl/2012/04/29/bts258.DC1/supplemental_material_v1_1.pdf)

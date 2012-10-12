@@ -1,0 +1,283 @@
+[[BR]]
+
+= AE2's MAGETAB (Full) Exporter =
+
+[[PageOutline]]
+
+= Introduction =
+
+This tool allows you to export the contents in the AE2 database back to MAGETAB files (including ADF).
+
+= Usage =
+
+== How it works ==
+
+Contrary to the [wiki:MAGETABExporter Simple Exporter], this new exporter is able to generate a full export of the whole experimental workflow (output as SDRF file). The tool comes essentially as a command line tool, which can be invoked with a single experiment accession as parameter and outputs several tabular files about that experiment. A few options allow you to control what exactly has to be exported (see below). 
+
+
+=== Inputs ===
+
+The main input is the accession of the experiment to be exported. If the --adf option is used, it is possible to pass the accession of a platform design and get back the ADF files describing such platform. For other parameters and configuration files, see below.
+
+'''Please note''': the export of the ADF files doesn't work well at the moment (see below). 
+
+'''Please note''': only the meta-data files are exported (IDF, SDRF, ADF), no data files mentioned by these is taken into consideration. This is not of interest at the moment, it will possibly be implemented in future.
+
+=== Outputs ===
+
+When invoked with an experiment accession, the tool creates a directory named like the accession parameter, under the same folder the command is started from, or an alternative folder, which can be chosen via the -o option (see below).
+
+MAGE-TAB files are placed inside such accession-named directory (.idf.txt, .sdrf.txt, .adf.txt). In experiment execution mode, one ADF file is generated per each platform designs that the experiment refers to. Note that these must exists in the database, an error will be generated otherwise.
+
+ADF exporting can be disabled via the --no-adf option. Of course, an error is triggered when an accession is passed to the tool that doesn't exist in the database.
+
+When the command line is invoked with the --adf option and the accession of a platform design, the corresponding ADF file is created straight under the directory where the tool was invoked from (or, again, in the folder specified via -o). By default, the original ADF is exported, you can use the --reannotated-adf to rather export the annotations added by the AE2 re-annotion pipeline. 
+
+A log file and a report file are usually written in the usual logs directory (of the environment where the tool is installed in). This can be changed, via the magetab_exporter.properties configuration file, or through the --report-dir option.
+
+== Commands ==
+
+=== Command Line Syntax ===
+{{{
+12:19:18 [brandizi@parrot magetab_exporter_0.0.1-SNAPSHOT]$ ./magetab_exporter.sh --help
+
+
+
+ *** The MAGE-TAB exporter ***
+
+Exports experiments and array designs from ArrayExpress to MAGETAB format files.
+
+usage: magetab-export [options] [accession]
+
+Options:
+  -a,--no-adf                  Skip the ADF files for the arrays associated to the study
+  -d,--adf                     Exports a platform design (i.e., ADF), rather than a study
+  -h,--help                    Prints this message
+  -n,--reannotated-adf         Exports the re-annotated ADF, rather than the original one
+  -o,--output <output-path>    Export directory. Default is current one. Use '-' to specify the
+                               standard output
+  -r,--report-dir <path>       Where log file and report file are saved (default = as defined in
+                               miame_scorer.properties or where this command was started from.
+                               Usually it is set as <environment>/logs by the Maven POM)
+
+
+ All done, in 0 sec, exiting.
+
+Java Finished. Bye!
+12:19:23 [brandizi@parrot magetab_exporter_0.0.1-SNAPSHOT]$ 
+}}}
+
+=== Examples === 
+
+ * Exports everything to the current directory:
+
+{{{
+13:35:24 [brandizi@parrot magetab_exporter_0.0.1-SNAPSHOT]$ ./magetab_exporter.sh E-MTAB-29
+...
+
+13:39:36 [brandizi@parrot magetab_exporter_0.0.1-SNAPSHOT]$ ls E-MTAB-29
+A-MEXP-1185.adf.txt  E-MTAB-29.idf.txt  E-MTAB-29.sdrf.txt
+
+13:40:04 [brandizi@parrot magetab_exporter_0.0.1-SNAPSHOT]$ 
+}}}
+
+ * Do the same, but sends the output to /tmp
+
+{{{
+13:49:37 [brandizi@parrot magetab_exporter_0.0.1-SNAPSHOT]$ ./magetab_exporter.sh E-MTAB-29 --output /tmp
+... 
+13:50:24 [brandizi@parrot magetab_exporter_0.0.1-SNAPSHOT]$ ls /tmp/E-MTAB-29 
+A-MEXP-1185.adf.txt  E-MTAB-29.idf.txt  E-MTAB-29.sdrf.txt
+
+13:50:29 [brandizi@parrot magetab_exporter_0.0.1-SNAPSHOT]$ 
+}}}
+
+ * Exports E-MEXP-120, but skips its ADF files:
+
+{{{
+13:52:15 [brandizi@parrot magetab_exporter_0.0.1-SNAPSHOT]$ ./magetab_exporter.sh E-MEXP-120 -a 
+...
+
+13:52:46 [brandizi@parrot magetab_exporter_0.0.1-SNAPSHOT]$ ll E-MEXP-120
+total 99K
+-rw-rw----  1 brandizi microarray 5.9K Jun 30 13:52 E-MEXP-120.idf.txt
+-rw-rw----  1 brandizi microarray  22K Jun 30 13:52 E-MEXP-120.sdrf.txt
+13:52:52 [brandizi@parrot magetab_exporter_0.0.1-SNAPSHOT]$ 
+}}}
+
+ * Exports a platform designs (note both the output/report dir are changed, the --reannotated-adf option is used):
+
+{{{
+13:52:52 [brandizi@parrot magetab_exporter_0.0.1-SNAPSHOT]$ ./magetab_exporter.sh --adf A-AFFY-33 --reannotated-adf --report-dir /tmp --output /tmp
+...
+
+13:56:45 [brandizi@parrot magetab_exporter_0.0.1-SNAPSHOT]$ ll -h /tmp/A-AFFY-33.adf.txt 
+-rw-rw----  1 brandizi microarray 91 Jun 30 13:55 /tmp/A-AFFY-33.adf.txt
+
+13:57:09 [brandizi@parrot magetab_exporter_0.0.1-SNAPSHOT]$ ll -h /tmp/*.{report,log}
+-rw-rw----  1 brandizi microarray  687 Jun 30 13:49 /tmp/magetab_exporter_20110630_134909.log
+-rw-rw----  1 brandizi microarray  687 Jun 30 13:55 /tmp/magetab_exporter_20110630_135539.log
+-rw-rw----  1 brandizi microarray  606 Jun 30 13:55 /tmp/magetab_exporter.report
+
+13:57:51 [brandizi@parrot magetab_exporter_0.0.1-SNAPSHOT]$
+}}}
+
+'''Please note''': you may have noticed that A-AFFY-33.adf.txt in the example above has a really small size. The problem is the ADF export (both original and re-annotated mode) doesn't work well at the moment and will be fixed in future (indeed, the default option doesn't work at all for the moment, it reports the ADF headers only).
+
+== GUI ==
+
+No GUI is provided with, apart the option to execute the tool from within Conan. '''REVIEW: A link to Conan would help END'''
+
+== Configuration parameters ==
+
+The tool uses the following configuration files: 
+  - magetab_exporter.properties, contains application-wide properties, for the moment only magetab_exporter.report_dir, which can be defined here or overridden by the --report-dir. 
+  - hibernate.properties, Hibernate configuration, it is mainly about the connection parameters to the relational database (eg, Oracle)
+  - log4j.properties, logging configuration. You can trigger logging options (eg, detailed/non detailed reporting) in this file. See comments you find there for details. Default settings for this file allows you to send the execution log file to the same place defined by the --report-dir option. 
+
+All the files are automatically set with proper values for the environment where the tool is deployed (eg, curator, production, see below).
+
+== Running ==
+
+See above for details about the available line command.
+
+=== Production instance details ===
+
+As usually, it is located on /nfs/ma/home/arrayexpress/ae2_production/software/magetab_exporter_0.0.1-SNAPSHOT (note the name depends on the version). 
+
+=== Test instance details ===
+
+As usually, it is located on /nfs/ma/home/arrayexpress/ae2_curator/software/magetab_exporter_0.0.1-SNAPSHOT (note the name depends on the version).
+
+As usually, the deployments in the AE2 common environments are automatically updated every time the corresponding environment is rebuilt from the AE2 code base. This is piloted by the 
+
+== FAQs ==
+
+Nothing yet
+
+= Testing information =
+
+== Testing the IDF == 
+
+The IDF for all the experiments in production can be tested via the Junit test [/browser/trunk/arrayexpress2/tools/magetab-exporter/src/test/java/uk/ac/ebi/microarray/arrayexpress2/magetab_exporter/all_idf_test/AllIDFTest.java], which do the export and compares the result with  the original IDF in the FTP directory, when it checks different sensible things (eg, that there are certain fields, that they have the same values in the original file) and reports the result in a final summary spreadsheet (.csv).
+
+Results from the last time this test has been run are attached hereby, see [attachment:idf_export_test.csv.bz2] and [attachment:summaries.xls]. These figures are being checked manually, to make it sure we don't have big problems (https://www.pivotaltracker.com/story/show/14149765). Note that it's very difficult to crawl the this .csv file via Excel. I imported it in MySQL and performed the queries reported in summaries.xls
+
+I did the same test against a clean instance of data, populated from a fresh set of files, which have had a first stage of curation and have never been changed after load in this reference database. Results are [attachment:test3_cleanset_idf.zip here]. They look quite promising. Most of the differences are expected and are cases like: 
+
+  - When you have 'Protocol Title: <title>. Protocol Description:', the exporter rebuilds this: 'Protocol Title: <title>.'.
+  - Some files (eg, GEO experiments) reports an ontology source more than once => exporter reports it once only.
+  - Others have an ontology source that is never referred => reporters ignore it (it cannot know it was in the original file). 
+  - Yet other files have outdated ontology source information (eg, the URI) => the exporter takes the most up-to-date one from the DB. 
+
+
+== Testing the SDRF ==
+
+We have done several tests about this: 
+    - Manual inspection of a couple of exported experiments.
+    - A set of sensible comparisons between original file, database contents, exported file, re-loaded graph:
+      - [http://bioinformatics.oxfordjournals.org/content/suppl/2012/04/29/bts258.DC1/supplemental_material_v1_1.pdf theoretical analysis] and correctness proof of the core procedure that is used in graph2tab for transforming the initial work flow graph into a set of paths, suitable for the SDRF table reconstruction. Note that such analysis makes it unlikely that a malfunction in the exporter is caused by fundamental mistakes in the algorithms implemented by graph2tab. While you may experience problems with the results produced by the MAGETAB exporter, in most cases this will depend either by the way graph2tab has been used for building the exporter, or on minor programming errors.
+      - Exported files pass validation (PERL-based validator) and are re-loaded without problems
+      - Number of rows in original/exported file
+      - Presence of certain columns in original/exported file (eg, Sample Name, Hybridization Name)
+      - Total node in-degree and out-degree of the stored and re-loaded graph
+      - Set of sources/sinks in stored/re-loaded graph
+      - For results about all the previous tests except the last two, see [attachment:all_sdrf_test.zip], which was produced by [/trac/browser/trunk/arrayexpress2/tools/magetab-exporter/src/test/java/uk/ac/ebi/microarray/arrayexpress2/magetab_exporter/all_sdrf_test/AllSDRFTest.java all_sdrf_test/AllSDRFTest.java]. Note that it's very difficult to crawl the .csv report in that archive via Excel. I imported it in MySQL and performed the queries reported in sdrf_export_test_summary.xls. These results should be verified by curators (https://www.pivotaltracker.com/story/show/16352361).
+      - The same test was run against the load directory, see [attachment:test2_load_files.zip]. Results are not so much different, further checking done in the next tests described below.
+      - Yet another run of this test occurred against a set of fresh files (coming from a first curation stage), that were loaded on a clean instance of AE2. Here [attachment:test3_cleanset.zip it is].
+      - A final test was carried by comparing the graphs in the above limited data set against graphs obtained by reloading the exported files (the 'reloaded experiments'. We still see a number of problems, like weird reloaded graphs, character encoding problems. See [attachment:reload_test.tar.bz2]. The test is [http://bar.ebi.ac.uk:8080/trac/browser/trunk/arrayexpress2/tools/magetab-exporter/src/test/java/uk/ac/ebi/microarray/arrayexpress2/magetab_exporter/reload_test/ReloadTest.java here].
+      - [attachment:E-GEOD-5347_new.zip here] you find an updated export about E-GEOD-5347, which was investigated in detail (https://www.pivotaltracker.com/projects/54920?story_id=19692691).
+
+== Second round of tests (5/3/2012) ==
+These are in [attachment:test_20120305.zip] and were run after months of bugfixes and improvements in both the loader and the exporter. 
+  * sdrf_export_test_summary.xls contains a summary about the export from the 'clean data set' (ae2exp DB), computed from sdrf_export_test.csv, which is the output of AllSDRFTest.java
+    * Results are almost equal to the previous execution of the test. We still have differences due to encoding, re-annotation or the fact that the exporter spawn an optimal number of rows for the SDRF (ie, minimum)
+  * reload_test_summary.xls summarises results about the comparison between the original graphs in the clean data set and the database obtained by reloading exported files from such database (reloaded experiments are in ae2reload). This is done by ReloadTest.java and results are reported in sdrf_export_test.csv. Results look good. We still have: 
+    * encoding problems, which potentially goes away, as long as the data in the DB is correctly UTF-8 encoded
+    * a problem about protocol applications pointing at null protocols, which should be a loader problem that has been fixed
+    * cases of nodes with no information, which should not be in the DB at all
+
+Exported IDF and SDRF files from this round of tests are in: /homes/brandizi/ae2_export_test_20120305/data/ae2exp 
+
+== Significant test cases == 
+
+  * E-BUGS-87 - a specimen from the BUGS group, has the typical graph that comes from these experiments (and from MAGEML conversion) 
+  * E-TABM-1140 - labeled extracts from pools of labeled extracts
+  * E-MTAB-465 - several extract processing steps
+  * E-MTAB-464 - Illumina experiment
+  * E-MTAB-607 - mixed type high-throughput expt 
+
+
+= Notes =
+
+== Solving ambiguities with Factor Values with special comment == 
+
+The MAGETAB specification requires that factor values are reported next to the Hybrididazion or Assay related columns. Unfortunately this can lead to ambiguities, as it was [attachment:magetab_fv_problem.pdf clarified in a few emails]. In order to avoid this problem in a way that is still compatible with the current MAGE-TAB, when the database graph has factor values attached to nodes other than assays/hybridizations, we report them next to the hybridization columns and, at the same time, we report a special comment, 'Comment [Original Position FV: xxx ]' next to the node where the FV was actually found in the database (where xxx is the FV type, the cell values for this comment are the factor values for the xxx type).
+
+This way, you'll have correct MAGETAB files where there is still a chance to solve ambiguities.
+
+
+
+= Links =
+
+  * The code is [http://bar.ebi.ac.uk:8080/trac/browser/trunk/arrayexpress2/tools/magetab-exporter here].
+  * See also the [https://github.com/ISA-tools/graph2tab graph2tab] library and its [https://github.com/ISA-tools/graph2tab/blob/master/graph2tab_intro.pdf?raw=true tutorial].
+
+
+= Architecture =
+
+The IDF export is done by using the already existing [MAGETABExporter Simple exporter]. Not much to say about it, it goes through the study object and reports its properties and linked objects into a matrix structure, that is then written into a TSV file. The IDF export is always invoked after the SDRF export, because the latter collects all the ontology sources that are referred by experimental work flow SDRF entities (in a set of objects), which can be reported in the Ontology Source Section later.
+
+The ADF export of the original .adf files is based on some code in the Simple exporter. The export in re-annotated mode is based on the [/browser/trunk/arrayexpress2/tools/adfexporter adfexporter]. 
+
+The SDRF exporter is based on the graph2tab library. This walks through the experimental work flow graph and transforms it into a set of chains, such that every chain reflects a source-to-sink path in the original graph and represent a line in the SDRF table, according to the semantics of the latter. See [https://github.com/ISA-tools/graph2tab here] if you are interested in details.
+
+
+== Diagram ==
+
+Nothing here.
+
+  == Running the already deployed instances == 
+  The tool is periodically deployed from the code to our NFS, in places like /ebi/microarray/home/arrayexpress/ae2_curator, ae2_funtest etc, under directories like software/magetab_exporter_0.0.1-SNAPSHOT. 
+
+  == Deployment via general AE2's build/deploy process and Bamboo ==
+  This is the simplest and canonical way to obtain a new deployment for the exporter. The deployment procedure described below is included in the building and deployment of the whole ArrayExpress code-base. As such, when a [http://bar.ebi.ac.uk:8085/start.action Bamboo build plan] is run (e.g., to rebuild the curation or production environments), the scorer is built and deployed into proper EBI's NFS places. As for other AE components, deployment instructions for the scorer are in the [/browser/trunk/arrayexpress2/scripts/resources/scripts/deploy.sh AE2's Deployment Script].
+
+
+  == Deploying from scratch == 
+  1. check out the whole AE2 branch: 'svn co svn://bar.ebi.ac.uk/trunk/arrayexpress2'.
+  1. cd arrayexpress2 and issue mvn -Phsqldb -Dmaven.test.skip=true install (don't skip tests if you want to do a check, use 'clean install' in case of problems).
+
+  == Deploying from the maven repositories ==   
+
+  If you want to use the AE2 dependencies stored in the Maven repository (instead of rebuilding them) skip the above steps. In any case, do the following. 
+
+  1. 'cd arrayexpress2/tools/magetab-exporter' (or wherever you checked out the magetab-exporter branch, if you've not downloaded the whole AE2).
+  1. If you haven't run the step 2 above, issue: 'mvn -Pae2production -Dmaven.test.skip=true package' (don't disable tests if you want to do a check, use 'clean install' in case of problems, choose whatever you need for -P, profiles are in arrayexpress2/pom.xml).
+  1. If the above command succeeds, you'll have an installation .zip in target (something like miame_scorer_0.0.1-SNAPSHOT.zip), explode this file wherever you like and cd miame_scorer_0.0.1-SNAPSHOT (the directory created by the unzipping)
+  1. Review hibernate.properties file if you need.
+  1. If you need, configure log4j.properties, with details like the log file location or the log level.
+  1. run ./magetab_exporter.sh with proper options (see below or pass --help to see them). Further tuning options (e.g.: JVM memory limits) can be set inside this script.
+
+
+  == Quick Manual deployment on one of the existing environments == 
+
+See the build_on.sh script. This receives a tag identifying one of the existing AE2 environment (eg, funtest, perftest, curator, production) and deploys in the proper directory, with proper configuration parameters. Optionally a root directory, where all the environments are supposed to be can be passed (I use this further option when I mount the EBI's NFS on my laptop, via SSHFS, see build_on_brandizi.sh).
+
+= Development environment and instructions =
+
+Nothing much to say, download the full AE2 trunk as shown above and find the Maven project under tools/magetab-exporter.
+
+We recommend to work with a good IDE with a good Maven plug-in (I use Eclipse + m2eclipse). Probably you will want to set up again sensible SVN ignore parameters, such as target/ (the Subclipse plug-in for Eclipse tends to forget this for new projects).
+
+Please do not commit build stuff or IDE files to SVN. These are useless outside your machine, because they strongly depend on it and change continuously in a local environment-dependent way.
+
+
+= Dependencies =
+
+Code dependencies are managed via Maven. Relevant dependencies are: 
+  - The [http://github.com/ISA-tools/graph2tab graph2tab] library
+  - OpenCSV library
+  - ae2-core
+  - simpleMAGETabExporter
+  - adfexporter
